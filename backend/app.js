@@ -1,5 +1,6 @@
 const express = require('express'); 
 const cors = require('cors');       
+const { randomBytes, timingSafeEqual } = require('node:crypto');
 const app = express();
 const port = 3000; 
 app.use(cors());
@@ -53,7 +54,6 @@ app.get('/movies/:id', (req, res) => {
 
 app.post('/reservations', (req, res) => {
     const { movieId, customerName, seats } = req.body;
-    console.log(`POST /reservations request received for movie: ${movieId}, customer: ${customerName}, seats: ${seats}`);
     if (typeof movieId !== 'string' || typeof customerName !== 'string' ||
         !customerName.trim() || customerName.length > 200 ||
         !Number.isSafeInteger(seats) || seats <= 0) {
@@ -69,28 +69,38 @@ app.post('/reservations', (req, res) => {
 
     const totalPrice = seats * movie.price;
     const reservationId = `res_${nextReservationId++}`;
+    const cancellationToken = randomBytes(32).toString('hex');
     const newReservation = {
         id: reservationId,
         movieId,
         customerName: customerName.trim(),
         seats,
         totalPrice,
-        movieTitle: movie.title 
+        movieTitle: movie.title,
+        cancellationToken
     };
 
     reservations.push(newReservation);
     movie.availableSeats -= seats;
 
-    console.log('Reservation successful:', newReservation);
     res.status(201).json({ message: 'Reservation successful!', reservation: newReservation });
 });
 
 app.get('/reservations/:movieId', (req, res) => {
-    const movieId = req.params.movieId;
-    console.log(`GET /reservations/${movieId} request received`);
-    const movieReservations = reservations.filter(r => r.movieId === movieId);
-    res.json(movieReservations);
+    const { id } = req.query;
+    const token = req.get('X-Reservation-Token');
+    const reservation = reservations.find(r => r.id === id && r.movieId === req.params.movieId);
+    if (!reservation || !validToken(token, reservation.cancellationToken)) {
+        return res.status(404).json({ message: 'Reservation not found' });
+    }
+    const { cancellationToken, ...publicReservation } = reservation;
+    res.json(publicReservation);
 });
+
+function validToken(provided, expected) {
+    if (typeof provided !== 'string' || !/^[a-f0-9]{64}$/.test(provided)) return false;
+    return timingSafeEqual(Buffer.from(provided, 'hex'), Buffer.from(expected, 'hex'));
+}
 
 
 app.delete('/reservations/:id', (req, res) => {
@@ -104,6 +114,9 @@ app.delete('/reservations/:id', (req, res) => {
     }
 
     const cancelledReservation = reservations[reservationIndex];
+    if (!validToken(req.get('X-Reservation-Token'), cancelledReservation.cancellationToken)) {
+        return res.status(403).json({ message: 'Cancellation token required' });
+    }
 
     reservations.splice(reservationIndex, 1);
 

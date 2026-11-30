@@ -167,27 +167,15 @@
                 </div>
 
 
-                <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Select Seats:</label>
-                    <div class="screen">SCREEN</div>
-                    <div id="seat-selection-container" class="flex flex-col items-center p-4 bg-gray-100 rounded-lg hidden">
-
-                    </div>
-                    <div class="legend hidden" id="seat-legend">
-                        <div class="legend-item"><span class="legend-color-box" style="background-color: #cbd5e1;"></span> Available</div>
-                        <div class="legend-item"><span class="legend-color-box" style="background-color: #4f46e5;"></span> Selected</div>
-                        <div class="legend-item"><span class="legend-color-box" style="background-color: #ef4444;"></span> Taken</div>
-                    </div>
-                    <p id="seats-selected-message" class="text-sm text-gray-600 mt-2 hidden">0 seats selected</p>
-                </div>
+                <p id="availability" class="text-sm text-gray-600" aria-live="polite">Select a movie to see availability.</p>
 
                 <div>
                     <label for="customer-name" class="block text-sm font-medium text-gray-700 mb-1">Your Name:</label>
                     <input type="text" id="customer-name" name="customerName" placeholder="John Doe" required class="focus:ring-indigo-500 focus:border-indigo-500">
                 </div>
                 <div>
-                    <label for="num-seats" class="block text-sm font-medium text-gray-700 mb-1">Number of Seats (Auto-filled by seat selection):</label>
-                    <input type="number" id="num-seats" name="seats" min="1" value="0" readonly required class="focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50">
+                    <label for="num-seats" class="block text-sm font-medium text-gray-700 mb-1">Number of seats:</label>
+                    <input type="number" id="num-seats" name="seats" min="1" value="1" required class="focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50">
                 </div>
                 <button type="submit" class="btn-primary w-full">Confirm Reservation</button>
             </form>
@@ -196,9 +184,9 @@
 
 
         <section>
-            <h2 class="text-2xl font-semibold mb-4 text-indigo-600">Reservations for Selected Movie</h2>
+            <h2 class="text-2xl font-semibold mb-4 text-indigo-600">Your Reservations for Selected Movie</h2>
             <div class="mb-4">
-                <label for="view-movie-select" class="block text-sm font-medium text-gray-700 mb-1">Select Movie to View Reservations:</label>
+                <label for="view-movie-select" class="block text-sm font-medium text-gray-700 mb-1">Select Movie to View Your Reservations:</label>
                 <select id="view-movie-select" class="focus:ring-indigo-500 focus:border-indigo-500">
                     <option value="">-- Select a Movie --</option>
                 </select>
