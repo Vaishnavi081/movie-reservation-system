@@ -3,7 +3,7 @@ const cors = require('cors');
 const app = express();
 const port = 3000; 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '16kb' }));
 let movies = [
     { id: 'm1', title: 'Game Changer', language: 'Telugu', description: 'A gripping action thriller.', availableSeats: 150, price: 134.00 },
     { id: 'm2', title: 'Daaku Maharaaj', language: 'Telugu', description: 'An intense drama of power and rebellion.', availableSeats: 120, price: 134.00 },
@@ -30,6 +30,8 @@ let movies = [
 ];
 
 let reservations = [];
+const moviesById = new Map(movies.map(movie => [movie.id, movie]));
+let nextReservationId = 1;
 
 app.get('/movies', (req, res) => {
     console.log('GET /movies request received');
@@ -40,7 +42,7 @@ app.get('/movies', (req, res) => {
 app.get('/movies/:id', (req, res) => {
     const movieId = req.params.id; 
     console.log(`GET /movies/${movieId} request received`);
-    const movie = movies.find(m => m.id === movieId);
+    const movie = moviesById.get(movieId);
     if (movie) {
         res.json(movie);
     } else {
@@ -52,10 +54,12 @@ app.get('/movies/:id', (req, res) => {
 app.post('/reservations', (req, res) => {
     const { movieId, customerName, seats } = req.body;
     console.log(`POST /reservations request received for movie: ${movieId}, customer: ${customerName}, seats: ${seats}`);
-    if (!movieId || !customerName || !seats || seats <= 0) {
+    if (typeof movieId !== 'string' || typeof customerName !== 'string' ||
+        !customerName.trim() || customerName.length > 200 ||
+        !Number.isSafeInteger(seats) || seats <= 0) {
         return res.status(400).json({ message: 'Invalid reservation data. Please provide movieId, customerName, and a positive number of seats.' });
     }
-    const movie = movies.find(m => m.id === movieId);
+    const movie = moviesById.get(movieId);
     if (!movie) {
         return res.status(404).json({ message: 'Movie not found' });
     }
@@ -64,11 +68,11 @@ app.post('/reservations', (req, res) => {
     }
 
     const totalPrice = seats * movie.price;
-    const reservationId = `res_${reservations.length + 1}`;
+    const reservationId = `res_${nextReservationId++}`;
     const newReservation = {
         id: reservationId,
         movieId,
-        customerName,
+        customerName: customerName.trim(),
         seats,
         totalPrice,
         movieTitle: movie.title 
@@ -103,7 +107,7 @@ app.delete('/reservations/:id', (req, res) => {
 
     reservations.splice(reservationIndex, 1);
 
-    const movie = movies.find(m => m.id === cancelledReservation.movieId);
+    const movie = moviesById.get(cancelledReservation.movieId);
     if (movie) {
         movie.availableSeats += cancelledReservation.seats;
     }
@@ -112,7 +116,9 @@ app.delete('/reservations/:id', (req, res) => {
     res.json({ message: 'Reservation cancelled successfully!', cancelledReservationId: reservationId });
 });
 
-app.listen(port, () => {
+if (require.main === module) app.listen(port, () => {
     console.log(`Movie Reservation Backend listening at http://localhost:${port}`);
     console.log('Open your browser and navigate to http://localhost:3000/movies to see all movies.');
 });
+
+module.exports = app;
